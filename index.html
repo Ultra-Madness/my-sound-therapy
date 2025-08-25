@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound Focus & Calm — Ambient (Hardened)</title>
+<style>
+  :root { --bg:#070b16; --card:#0f172a; --ink:#e5e7eb; --muted:#9fb0c8; --accent:#14b8a6; }
+  html,body{height:100%;}
+  body{
+    margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,sans-serif;
+    background:radial-gradient(1200px 800px at 70% 10%, #10223f 0%, #070b16 60%);
+    color:var(--ink); display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .wrap{ width:min(980px,100%); background:rgba(15,23,42,.82); border:1px solid rgba(148,163,184,.16);
+    border-radius:20px; box-shadow:0 20px 60px rgba(0,0,0,.55); backdrop-filter: blur(6px);
+    padding:22px 22px 16px; }
+  h1{font-size:22px; margin:0 0 4px; letter-spacing:.3px;}
+  p.sub{margin:4px 0 14px; color:var(--muted); font-size:14px}
+  .grid{display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap:12px; margin:10px 0 14px;}
+  .card{background:rgba(2,6,23,.55); border:1px solid rgba(148,163,184,.14); border-radius:16px; padding:14px;}
+  label{display:block; font-size:12px; color:#a8bad2; margin:0 0 6px;}
+  select,input[type="number"],input[type="text"],input[type="file"]{
+    width:100%; padding:10px 10px; border-radius:10px; border:1px solid rgba(148,163,184,.25);
+    background:#0b1220; color:var(--ink);
+  }
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  .btn{appearance:none; border:1px solid rgba(148,163,184,.25); background:#0b1220; color:var(--ink);
+    padding:10px 12px; border-radius:12px; cursor:pointer; font-weight:600;}
+  .btn.primary{background:var(--accent); color:#062b28; border-color:transparent;}
+  .btn:disabled{opacity:.55; cursor:not-allowed}
+  .range{display:flex; align-items:center; gap:8px}
+  input[type="range"]{width:100%}
+  .status{font-size:12px; color:#9fb0c8; margin-top:4px}
+  .breath{ margin-top:4px; height:120px; display:grid; place-items:center; }
+  .ball{ width:28px; height:28px; background:var(--accent); border-radius:999px; opacity:.9;
+         transform:scale(1); transition: transform 0.9s ease-in-out;
+         box-shadow: 0 0 20px rgba(20,184,166,.6), 0 0 60px rgba(20,184,166,.25); }
+  .foot{margin-top:10px; font-size:12px; color:#9fb0c8;}
+  .pill{padding:6px 10px; border:1px solid rgba(148,163,184,.25); border-radius:999px; background:#0b1220; font-size:12px; margin-right:6px}
+  .hint{font-size:12px; color:#9fb0c8; margin-top:6px}
+</style>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14b8a6">
+<link rel="icon" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  }
+</script>
+
+</head>
+<body>
+<div class="wrap">
+  <h1>Sound Focus & Calm — Ambient (Hardened)</h1>
+  <p class="sub">Fixed Start/Pause/Stop & prevents layered duplicates. If audio doesn’t start, click once anywhere.</p>
+
+  <div class="grid">
+    <div class="card">
+      <label>Mood Preset</label>
+      <select id="preset">
+        <option value="flow">Flow State (α 10 Hz @ 210 Hz)</option>
+        <option value="focus">Deep Focus (β 16 Hz isochronic)</option>
+        <option value="energy">Energy Boost (β 18 Hz isochronic)</option>
+        <option value="uplift">Uplift Mood (θ/α 6 Hz + major drone)</option>
+        <option value="soothe">Soothing Recovery (δ 2.5 Hz + pink)</option>
+        <option value="sleep">Deep Sleep (δ 3 Hz @ 180 Hz)</option>
+      </select>
+
+      <div class="row" style="margin-top:8px">
+        <span class="pill">Headphones for binaural</span>
+        <span class="pill">Wellness tool only</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>Beat Mode</label>
+      <select id="mode">
+        <option value="binaural">Binaural (L/R split)</option>
+        <option value="iso">Isochronic (AM pulses)</option>
+      </select>
+      <label style="margin-top:8px">Base frequency (Hz)</label>
+      <input id="baseHz" type="number" min="80" max="600" step="1" value="210">
+      <label style="margin-top:8px">Beat Δ (Hz)</label>
+      <input id="deltaHz" type="number" min="0.5" max="40" step="0.5" value="10">
+    </div>
+
+    <div class="card">
+      <label>Noise Layer</label>
+      <select id="noiseType">
+        <option value="none">None</option>
+        <option value="white">White</option>
+        <option value="pink">Pink</option>
+        <option value="brown" selected>Brown</option>
+      </select>
+      <div class="range" style="margin-top:8px">
+        <label style="min-width:70px">Noise Vol</label>
+        <input id="noiseVol" type="range" min="0" max="1" step="0.01" value="0.22">
+      </div>
+      <div class="range" style="margin-top:8px">
+        <label style="min-width:70px">Master</label>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.5">
+      </div>
+      <div class="range" style="margin-top:8px">
+        <label style="min-width:70px">Fade</label>
+        <input id="fade" type="range" min="0" max="10" step="1" value="5">
+      </div>
+    </div>
+
+    <div class="card">
+      <label>Ambient Layer</label>
+      <select id="ambientType">
+        <option value="none" selected>None</option>
+        <option value="stream">Synthetic Stream (gentle water)</option>
+        <option value="rain">Synthetic Rain (soft hiss)</option>
+        <option value="waves">Synthetic Ocean (slow swell)</option>
+        <option value="upload">Upload Audio (MP3/WAV)</option>
+      </select>
+      <input id="ambientFile" type="file" accept="audio/*" style="display:none; margin-top:8px">
+      <div class="range" style="margin-top:8px">
+        <label style="min-width:70px">Ambient Vol</label>
+        <input id="ambientVol" type="range" min="0" max="1" step="0.01" value="0.18">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label><input id="ambientMono" type="checkbox" checked> Mono ambient (safer for binaural)</label>
+      </div>
+      <div class="range" style="margin-top:8px">
+        <label style="min-width:70px">Low-pass</label>
+        <input id="lpCut" type="range" min="1000" max="12000" step="100" value="6000">
+      </div>
+      <div class="range" style="margin-top:8px">
+        <label style="min-width:70px">High-pass</label>
+        <input id="hpCut" type="range" min="20" max="500" step="10" value="80">
+      </div>
+      <div class="hint">Tip: Keep ambience low and bandwidth-limited so it doesn’t mask your carrier tones.</div>
+    </div>
+  </div>
+
+  <div class="grid" style="grid-template-columns: 1fr 1fr; align-items:center">
+    <div class="card">
+      <div class="row">
+        <button id="start" class="btn primary">Start / Restart</button>
+        <button id="pauseResume" class="btn" disabled>Pause</button>
+        <button id="stop" class="btn" disabled>Stop</button>
+      </div>
+      <div class="status" id="status">Idle.</div>
+    </div>
+    <div class="card">
+      <label>Breath Guide (visual)</label>
+      <div class="breath"><div class="ball" id="ball"></div></div>
+      <div class="status"><span id="breathText">Inhale</span> • pattern 4–2–6</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    Pairings: Flow/Uplift → stream or gentle rain; Focus/Energy → subtle stream (no birds); Soothe/Sleep → ocean or low stream with stronger low-pass.
+  </div>
+</div>
+
+<script>
+(()=>{
+  let ctx=null, merger=null, master=null, sessionId=0;
+  let lOsc=null, rOsc=null, isoGain=null, isoLFO=null, isoBias=null;
+  let noiseSrc=null, noiseGain=null;
+  let ambientSrc=null, ambientGain=null, ambientLP=null, ambientHP=null;
+  let ambientMonoChain=null; // {split, gL, gR, sum, merge}
+  let running=false, paused=false, stopping=false;
+  let endTimer=null;
+
+  const $ = id => document.getElementById(id);
+  const status = t => ($('status').textContent = t);
+  const setBtns = (state)=>{
+    // state: idle | playing | paused | stopping
+    if(state==='idle'){
+      $('start').disabled=false; $('pauseResume').disabled=true; $('stop').disabled=true;
+      $('pauseResume').textContent='Pause';
+    } else if(state==='playing'){
+      $('start').disabled=true; $('pauseResume').disabled=false; $('stop').disabled=false;
+      $('pauseResume').textContent='Pause';
+    } else if(state==='paused'){
+      $('start').disabled=true; $('pauseResume').disabled=false; $('stop').disabled=false;
+      $('pauseResume').textContent='Resume';
+    } else if(state==='stopping'){
+      $('start').disabled=true; $('pauseResume').disabled=true; $('stop').disabled=true;
+    }
+  };
+
+  function ensureCtx(){
+    if(!ctx) ctx = new (window.AudioContext||window.webkitAudioContext)();
+    if(ctx.state==='suspended') ctx.resume();
+  }
+
+  function makeNoise(type){
+    const len = 2 * ctx.sampleRate;
+    const buf = ctx.createBuffer(1,len,ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    if(type==='white'){
+      for(let i=0;i<len;i++) data[i] = Math.random()*2-1;
+    }else if(type==='brown'){
+      let lastOut=0;
+      for(let i=0;i<len;i++){ const w=Math.random()*2-1; data[i]=(lastOut+0.02*w)/1.02; lastOut=data[i]; data[i]*=3.5; }
+    }else{ // pink
+      let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+      for(let i=0;i<len;i++){
+        const w=Math.random()*2-1;
+        b0 = 0.99886*b0 + w*0.0555179;
+        b1 = 0.99332*b1 + w*0.0750759;
+        b2 = 0.96900*b2 + w*0.1538520;
+        b3 = 0.86650*b3 + w*0.3104856;
+        b4 = 0.55000*b4 + w*0.5329522;
+        b5 = -0.7616*b5 - w*0.0168980;
+        const out=b0+b1+b2+b3+b4+b5+b6 + w*0.5362;
+        b6 = w*0.115926; data[i]=out*0.11;
+      }
+    }
+    const src = ctx.createBufferSource();
+    src.buffer=buf; src.loop=true; return src;
+  }
+
+  function createBinaural(base, delta){
+    const left = ctx.createOscillator();
+    const right = ctx.createOscillator();
+    left.type='sine'; right.type='sine';
+    left.frequency.value=base; right.frequency.value=base+delta;
+    const lg=ctx.createGain(); const rg=ctx.createGain(); lg.gain.value=0.5; rg.gain.value=0.5;
+    left.connect(lg).connect(merger,0,0); right.connect(rg).connect(merger,0,1);
+    lOsc=left; rOsc=right;
+  }
+  function createIsochronic(base, delta){
+    const carrier = ctx.createOscillator(); carrier.type='sine'; carrier.frequency.value=base;
+    isoGain = ctx.createGain(); isoGain.gain.value=0;
+    isoLFO = ctx.createOscillator(); isoLFO.type='sine'; isoLFO.frequency.value=delta;
+    const lfoAmp = ctx.createGain(); lfoAmp.gain.value=0.5;
+    isoBias = ctx.createConstantSource(); isoBias.offset.value=0.5;
+    isoLFO.connect(lfoAmp).connect(isoGain.gain);
+    isoBias.connect(isoGain.gain);
+    carrier.connect(isoGain);
+    const gL=ctx.createGain(); const gR=ctx.createGain(); gL.gain.value=0.5; gR.gain.value=0.5;
+    isoGain.connect(gL).connect(merger,0,0);
+    isoGain.connect(gR).connect(merger,0,1);
+    lOsc=carrier; rOsc=null;
+  }
+
+  // Ambient nodes
+  function createAmbientFilters(){
+    ambientGain = ctx.createGain(); ambientGain.gain.value=parseFloat($('ambientVol').value);
+    ambientLP = ctx.createBiquadFilter(); ambientLP.type='lowpass'; ambientLP.frequency.value=parseFloat($('lpCut').value);
+    ambientHP = ctx.createBiquadFilter(); ambientHP.type='highpass'; ambientHP.frequency.value=parseFloat($('hpCut').value);
+    ambientLP.connect(ambientHP).connect(ambientGain);
+
+    if($('ambientMono').checked){
+      const split = ctx.createChannelSplitter(2);
+      const gL = ctx.createGain(), gR = ctx.createGain(); gL.gain.value=0.5; gR.gain.value=0.5;
+      const sum = ctx.createGain();
+      split.connect(gL,0); split.connect(gR,1);
+      gL.connect(sum); gR.connect(sum);
+      const merge = ctx.createChannelMerger(2);
+      sum.connect(merge,0,0); sum.connect(merge,0,1);
+      ambientMonoChain = {split, gL, gR, sum, merge};
+      return merge;
+    }
+    return ambientHP;
+  }
+  function createSyntheticAmbient(type){
+    let src;
+    if(type==='stream'){ src = makeNoise('pink'); }
+    else if(type==='rain'){ src = makeNoise('white'); }
+    else if(type==='waves'){ src = makeNoise('brown'); }
+    else return null;
+
+    const bp = ctx.createBiquadFilter();
+    if(type==='stream'){ bp.type='bandpass'; bp.frequency.value=800; bp.Q.value=0.7; }
+    if(type==='rain'){ bp.type='highpass'; bp.frequency.value=1200; bp.Q.value=0.5; }
+    if(type==='waves'){ bp.type='lowpass'; bp.frequency.value=1800; bp.Q.value=0.7; }
+
+    const g = ctx.createGain(); g.gain.value=1.0;
+    const lfo = ctx.createOscillator(); lfo.type='sine';
+    lfo.frequency.value = (type==='waves')? 0.08 : (type==='stream'? 0.2 : 0.35);
+    const lfoDepth = ctx.createGain(); lfoDepth.gain.value = (type==='waves')? 0.25 : 0.12;
+    lfo.connect(lfoDepth).connect(g.gain);
+
+    src.connect(bp).connect(g);
+    src.start(); lfo.start();
+    g.stopAmbient = ()=>{ try{ src.stop(); lfo.stop(); }catch(e){} };
+    return g;
+  }
+  async function createUploadedAmbient(file, mySession){
+    const arrayBuf = await file.arrayBuffer();
+    if(mySession !== sessionId) return null;
+    const audioBuf = await ctx.decodeAudioData(arrayBuf);
+    if(mySession !== sessionId) return null;
+    const src = ctx.createBufferSource();
+    src.buffer=audioBuf; src.loop=true;
+    return src;
+  }
+  function connectAmbient(node){
+    const chain = createAmbientFilters();
+    if(ambientMonoChain){
+      node.connect(ambientMonoChain.split);
+      ambientMonoChain.merge.connect(ambientLP);
+    }else{
+      node.connect(ambientLP);
+    }
+    ambientGain.connect(merger);
+  }
+
+  function clearTimers(){
+    if(endTimer){ clearTimeout(endTimer); endTimer=null; }
+  }
+
+  async function hardStop(){
+    // Fully tear down context to avoid layering/races
+    stopping=true; setBtns('stopping'); status('Stopping…');
+    clearTimers();
+    try{
+      if(ctx){
+        await ctx.suspend().catch(()=>{});
+      }
+      // Stop safely
+      try{ if(lOsc) lOsc.stop(); }catch(e){}
+      try{ if(rOsc) rOsc.stop(); }catch(e){}
+      try{ if(isoLFO) isoLFO.stop(); if(isoBias) isoBias.stop(); }catch(e){}
+      try{ if(noiseSrc) noiseSrc.stop(); }catch(e){}
+      try{ if(ambientSrc){ if(typeof ambientSrc.stopAmbient==='function') ambientSrc.stopAmbient(); if(ambientSrc.stop) ambientSrc.stop(); } }catch(e){}
+      // Disconnect
+      try{ if(merger) merger.disconnect(); if(master) master.disconnect(); }catch(e){}
+      // Close context
+      if(ctx && typeof ctx.close==='function'){ await ctx.close().catch(()=>{}); }
+    }finally{
+      // Reset refs
+      ctx=null; merger=null; master=null;
+      lOsc=rOsc=isoGain=isoLFO=isoBias=null;
+      noiseSrc=noiseGain=null;
+      ambientSrc=ambientGain=ambientLP=ambientHP=null;
+      ambientMonoChain=null;
+      running=false; paused=false; stopping=false;
+      status('Stopped.');
+      setBtns('idle');
+    }
+  }
+
+  async function start(){
+    // Idempotent: always hard-stop first
+    sessionId++; const mySession = sessionId;
+    await hardStop();
+
+    // Build fresh graph
+    ctx = new (window.AudioContext||window.webkitAudioContext)();
+    merger = ctx.createChannelMerger(2);
+    master = ctx.createGain(); master.gain.value=parseFloat($('volume').value);
+    merger.connect(master).connect(ctx.destination);
+
+    const base = parseFloat($('baseHz').value);
+    const delta = parseFloat($('deltaHz').value);
+    if($('mode').value==='binaural'){ createBinaural(base, delta); } else { createIsochronic(base, delta); }
+
+    const nType = $('noiseType').value;
+    if(nType!=='none'){
+      noiseGain = ctx.createGain(); noiseGain.gain.value=parseFloat($('noiseVol').value);
+      noiseSrc = makeNoise(nType); noiseSrc.connect(noiseGain).connect(merger);
+    }
+
+    const aType = $('ambientType').value;
+    if(aType!=='none'){
+      if(aType==='upload'){
+        const f = $('ambientFile').files[0];
+        if(f){
+          const src = await createUploadedAmbient(f, mySession);
+          if(src && mySession===sessionId){ ambientSrc=src; connectAmbient(ambientSrc); }
+        }
+      }else{
+        ambientSrc = createSyntheticAmbient(aType); connectAmbient(ambientSrc);
+      }
+    }
+
+    // Fade in & start
+    const fadeSec = parseFloat($('fade').value);
+    const durMs = parseInt($('duration')?.value || '1200000',10);
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.exponentialRampToValueAtTime(parseFloat($('volume').value), now + Math.max(0.001, fadeSec));
+
+    if(lOsc) lOsc.start(); if(rOsc) rOsc.start();
+    if(isoLFO) isoLFO.start(); if(isoBias) isoBias.start();
+    if(noiseSrc) noiseSrc.start();
+    if(ambientSrc && ambientSrc.start) ambientSrc.start(0);
+
+    running=true; paused=false; setBtns('playing'); status('Playing…');
+    clearTimers();
+    endTimer = setTimeout(()=> stop(), durMs);
+  }
+
+  async function doPauseResume(){
+    if(!ctx || !running) return;
+    if(!paused){
+      await ctx.suspend().catch(()=>{});
+      paused=true; setBtns('paused'); status('Paused.');
+      if(endTimer){ clearTimeout(endTimer); endTimer=null; }
+    }else{
+      await ctx.resume().catch(()=>{});
+      paused=false; setBtns('playing'); status('Playing…');
+      // Do not auto-restore timer; we won't track remaining duration in hardened build.
+    }
+  }
+
+  async function stop(){
+    await hardStop();
+  }
+
+  // Live controls
+  $('volume').addEventListener('input', e=>{ if(master && ctx){ master.gain.setValueAtTime(parseFloat(e.target.value), ctx.currentTime); } });
+  $('noiseVol').addEventListener('input', e=>{ if(noiseGain && ctx){ noiseGain.gain.setValueAtTime(parseFloat(e.target.value), ctx.currentTime); } });
+  $('ambientVol').addEventListener('input', e=>{ if(ambientGain && ctx){ ambientGain.gain.setValueAtTime(parseFloat(e.target.value), ctx.currentTime); } });
+  $('lpCut').addEventListener('input', e=>{ if(ambientLP){ ambientLP.frequency.value=parseFloat(e.target.value); } });
+  $('hpCut').addEventListener('input', e=>{ if(ambientHP){ ambientHP.frequency.value=parseFloat(e.target.value); } });
+
+  $('ambientType').addEventListener('change', e=>{
+    $('ambientFile').style.display = (e.target.value==='upload')?'block':'none';
+  });
+
+  // Presets
+  function applyPreset(name){
+    if(name==='flow'){ $('mode').value='binaural'; $('baseHz').value=210; $('deltaHz').value=10; $('noiseType').value='brown'; $('ambientType').value='stream'; $('ambientMono').checked=true; }
+    if(name==='focus'){ $('mode').value='iso'; $('baseHz').value=220; $('deltaHz').value=16; $('noiseType').value='white'; $('ambientType').value='stream'; $('ambientMono').checked=false; }
+    if(name==='energy'){ $('mode').value='iso'; $('baseHz').value=200; $('deltaHz').value=18; $('noiseType').value='white'; $('ambientType').value='none'; $('ambientMono').checked=false; }
+    if(name==='uplift'){ $('mode').value='binaural'; $('baseHz').value=220; $('deltaHz').value=6; $('noiseType').value='pink'; $('ambientType').value='stream'; $('ambientMono').checked=true; }
+    if(name==='soothe'){ $('mode').value='binaural'; $('baseHz').value=150; $('deltaHz').value=2.5; $('noiseType').value='pink'; $('ambientType').value='waves'; $('ambientMono').checked=true; }
+    if(name==='sleep'){ $('mode').value='binaural'; $('baseHz').value=180; $('deltaHz').value=3; $('noiseType').value='brown'; $('ambientType').value='waves'; $('ambientMono').checked=true; }
+  }
+  $('preset').addEventListener('change', e=> applyPreset(e.target.value));
+  applyPreset($('preset').value);
+
+  // Breath guide
+  const ball = $('ball'), bt=$('breathText'); let phase=0;
+  setInterval(()=>{
+    phase=(phase+1)%12;
+    if(phase===0) bt.textContent='Inhale';
+    if(phase===4) bt.textContent='Hold';
+    if(phase===6) bt.textContent='Exhale';
+    const scale = (phase<=3)? (1 + (phase/3)*0.8) : (phase<=5?1.8:(1.8 - ((phase-6)/6)*0.8));
+    ball.style.transform = `scale(${scale.toFixed(3)})`;
+  },1000);
+
+  // Buttons
+  $('start').addEventListener('click', start);
+  $('pauseResume').addEventListener('click', doPauseResume);
+  $('stop').addEventListener('click', stop);
+
+  // Initial UI
+  setBtns('idle');
+})();
+</script>
+</body>
+</html>
